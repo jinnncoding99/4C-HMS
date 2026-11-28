@@ -1,11 +1,17 @@
-'use client';
+"use client";
 
 import { updatePassword } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Loader2, Building2, Sun, Moon, CheckCircle2 } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -16,24 +22,48 @@ export default function UpdatePasswordPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { theme, setTheme } = useTheme();
+  const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimeoutRef.current) {
+        clearTimeout(redirectTimeoutRef.current);
+      }
+    };
+  }, []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLoading(true);
     setError(null);
 
     const formData = new FormData(event.currentTarget);
+    const password = (formData.get("password") as string | null) ?? "";
+    const confirmPassword =
+      (formData.get("confirmPassword") as string | null) ?? "";
+
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters long.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setLoading(true);
     const result = await updatePassword(formData);
+    setLoading(false);
 
     if (result === "success") {
       setSuccess(true);
-      setTimeout(() => {
+      router.refresh();
+      redirectTimeoutRef.current = setTimeout(() => {
         router.push("/dashboard");
       }, 2000);
     } else {
       setError(result);
     }
-    setLoading(false);
   }
 
   return (
@@ -60,8 +90,12 @@ export default function UpdatePasswordPage() {
         <div className="w-12 h-12 rounded-xl bg-[#4B49AC]/10 dark:bg-orange-600/20 border border-[#98BDFF] dark:border-orange-500/30 flex items-center justify-center text-[#4B49AC] dark:text-orange-500 mb-3 shadow-md">
           <Building2 className="w-6 h-6" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Brd 4C Management System</h1>
-        <p className="text-sm text-slate-600 dark:text-zinc-400 mt-1">Secure password update</p>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Brd 4C Management System
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-zinc-400 mt-1">
+          Secure password update
+        </p>
       </div>
 
       <Card className="w-full max-w-md border-[#98BDFF] dark:border-zinc-800 bg-white dark:bg-zinc-900/50 backdrop-blur-xl shadow-xl z-10">
@@ -70,7 +104,7 @@ export default function UpdatePasswordPage() {
             Set New Password
           </CardTitle>
           <CardDescription className="text-slate-600 dark:text-zinc-400">
-            Please enter your new password below
+            Please enter your new password below (at least 6 characters)
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -87,11 +121,38 @@ export default function UpdatePasswordPage() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-xs text-slate-700 dark:text-zinc-300 font-medium">New Password</Label>
+                <Label
+                  htmlFor="password"
+                  className="text-xs text-slate-700 dark:text-zinc-300 font-medium"
+                >
+                  New Password
+                </Label>
                 <Input
+                  id="password"
                   type="password"
                   name="password"
                   required
+                  minLength={6}
+                  autoComplete="new-password"
+                  placeholder="••••••••"
+                  className="bg-[#F0F2F5]/50 dark:bg-zinc-950 border-[#98BDFF]/60 dark:border-zinc-800 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4B49AC] dark:focus-visible:ring-orange-500"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label
+                  htmlFor="confirmPassword"
+                  className="text-xs text-slate-700 dark:text-zinc-300 font-medium"
+                >
+                  Confirm New Password
+                </Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  name="confirmPassword"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
                   placeholder="••••••••"
                   className="bg-[#F0F2F5]/50 dark:bg-zinc-950 border-[#98BDFF]/60 dark:border-zinc-800 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4B49AC] dark:focus-visible:ring-orange-500"
                 />
