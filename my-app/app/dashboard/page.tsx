@@ -3,43 +3,40 @@
 import { useState, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import Dashboard from "@/components/dashboard/MainDashboard"; 
+import Dashboard from "@/components/dashboard/MainDashboard";
 import UserManagementModal from "../../components/dashboard/UserManagementModal";
 import { Loader2 } from "lucide-react";
 
 export default function UsersPage() {
-  const [role, setRole] = useState<string | null>(null);
+  const [role, setRole] = useState<string>("Boarder");
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  
+
   const router = useRouter();
   const pathname = usePathname();
   const supabase = createClient();
 
-  // Check if we are actually on the /dashboard/users sub-route
-  const isUsersRoute = pathname === '/dashboard/users';
+  const isUsersRoute = pathname === "/dashboard/users";
 
   useEffect(() => {
     const fetchUserRole = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) {
-        router.push('/auth');
+        router.push("/auth");
         return;
       }
 
       setUserId(user.id);
 
       const { data: profile } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
         .single();
 
-      if (profile?.role) {
-        setRole(profile.role);
-      } else {
-        setRole('Boarder');
-      }
+      setRole(profile?.role || "Boarder");
       setLoading(false);
     };
 
@@ -56,19 +53,16 @@ export default function UsersPage() {
 
   return (
     <div className="relative min-h-screen">
-      {/* Background Dashboard */}
-      <Dashboard 
-        userId={userId ?? undefined} 
-        role={role ?? undefined} 
-        onOpenUserManagement={() => router.push('/dashboard/users')}
+      <Dashboard
+        userId={userId ?? undefined}
+        role={role}
+        onOpenUserManagement={() => router.push("/dashboard/users")}
       />
 
-      {/* User Management Modal overlaying the dashboard - only opens when URL is /dashboard/users */}
-      <UserManagementModal 
-        isOpen={isUsersRoute} 
-        onClose={() => {
-          router.push('/dashboard');
-        }} 
+      <UserManagementModal
+        isOpen={isUsersRoute}
+        userRole={role}
+        onClose={() => router.push("/dashboard")}
       />
     </div>
   );
